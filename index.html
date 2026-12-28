@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1b365d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Grabnik Wyzwania — Mapa i Trening (2 Osoby)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --p1: #0284c7;
+      --p1-light: #38bdf8;
+      --p2: #db2777;
+      --p2-light: #f472b6;
+      --ok: #22c55e;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 60px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px 10px;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    header p { margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
+    .route-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 10px 8px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab-btn.active { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    main { padding: 14px 16px; display: grid; gap: 14px; max-width: 640px; margin: 0 auto; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .card h2 { margin: 0 0 10px; font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+    .players-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .player-box {
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .player-box input.name-inp {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 4px 0;
+      margin-bottom: 6px;
+    }
+    .stat-line { font-size: 12px; color: var(--muted); margin: 3px 0; line-height: 1.35; }
+    .stat-val { font-size: 16px; font-weight: 700; color: var(--text); }
+    .bar-wrap {
+      height: 10px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .bar-fill { height: 100%; width: 0%; transition: width 0.25s ease; }
+    .bar-p1 { background: var(--p1-light); }
+    .bar-p2 { background: var(--p2-light); }
+    .add-row { display: grid; grid-template-columns: 1.1fr 0.9fr auto; gap: 8px; margin-top: 10px; }
+    select, input[type="number"], textarea {
+      width: 100%;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+    }
+    .btn {
+      background: var(--ok);
+      color: #052e16;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .btn-secondary {
+      background: #334155;
+      color: var(--text);
+      border: none;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .map-container {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #bae6fd;
+    }
+    canvas#map-canvas {
+      display: block;
+      width: 100%;
+      height: 360px;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      align-items: center;
+    }
+    .dot-p1 { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #0284c7; border: 1.5px solid #fff; margin-right: 4px; }
+    .dot-p2 { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #db2777; border: 1.5px solid #fff; margin-right: 4px; }
+    .stage-list {
+      max-height: 280px;
+      overflow-y: auto;
+      display: grid;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .stage-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--card2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+    }
+    .stage-item.done-both { border-color: #22c55e; background: rgba(34, 197, 94, 0.12); }
+    .stage-badges { display: flex; gap: 4px; align-items: center; }
+    .badge {
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-p1 { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border: 1px solid #38bdf8; }
+    .b-p2 { background: rgba(244, 114, 182, 0.2); color: #f472b6; border: 1px solid #f472b6; }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+    .toast.show { opacity: 1; }
+    .diploma {
+      border: 2px solid var(--accent);
+      background: #0b1220;
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Grabnik Wyzwania</h1>
+    <p>Mapa trasy, etapy i eksport/import dla 2 osób</p>
+    <div class="route-tabs">
+      <button class="tab-btn active" id="tab-orbitrek" onclick="switchRoute('orbitrek')">Orbitrek: 552 km</button>
+      <button class="tab-btn" id="tab-rower" onclick="switchRoute('rower')">Rower: 2380 km</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <h2>Uczestnicy (2 osoby)</h2>
+      <div class="players-grid">
+        <div class="player-box">
+          <input class="name-inp" id="name-p1" value="Osoba 1" onchange="updateNames()" />
+          <div class="stat-val" id="km-p1">0.0 km</div>
+          <div class="bar-wrap"><div class="bar-fill bar-p1" id="bar-p1"></div></div>
+          <div class="stat-line" id="stage-p1">Etap 1 • Grabnik</div>
+        </div>
+        <div class="player-box">
+          <input class="name-inp" id="name-p2" value="Osoba 2" onchange="updateNames()" />
+          <div class="stat-val" id="km-p2">0.0 km</div>
+          <div class="bar-wrap"><div class="bar-fill bar-p2" id="bar-p2"></div></div>
+          <div class="stat-line" id="stage-p2">Etap 1 • Grabnik</div>
+        </div>
+      </div>
+
+      <div class="add-row">
+        <select id="add-player">
+          <option value="p1">Osoba 1</option>
+          <option value="p2">Osoba 2</option>
+        </select>
+        <input type="number" id="add-km" step="0.5" min="0.5" placeholder="+ km" />
+        <button class="btn" onclick="addKm()">Dodaj</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>
+        <span id="map-title">Mapa: Grabnik → Kraków</span>
+        <button class="btn-secondary" style="padding: 4px 10px; font-size: 12px;" onclick="toggleZoom()">
+          <span id="zoom-label">Przybliż na zawodników</span>
+        </button>
+      </h2>
+      <div class="map-container">
+        <canvas id="map-canvas"></canvas>
+      </div>
+      <div class="legend">
+        <span><span class="dot-p1"></span><strong id="leg-p1">Osoba 1</strong></span>
+        <span><span class="dot-p2"></span><strong id="leg-p2">Osoba 2</strong></span>
+        <span>Cel: <strong id="goal-label">552 km</strong></span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Lista etapów i miejscowości (<span id="stages-count">109</span>)</h2>
+      <div class="stage-list" id="stage-list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Eksport i import postępów (2 osoby)</h2>
+      <textarea id="code-box" rows="3" placeholder="Kliknij 'Eksportuj kod', aby skopiować stan obu osób, lub wklej kod i kliknij 'Importuj kod'..."></textarea>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="exportCode()">Eksportuj kod</button>
+        <button class="btn-secondary" onclick="importCode()">Importuj kod</button>
+      </div>
+      <div class="btn-row">
+        <button class="btn-secondary" onclick="downloadJson()">Pobierz plik JSON</button>
+        <button class="btn-secondary" onclick="resetRoute()">Reset trasy</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Dyplom ukończenia</h2>
+      <div id="diploma-box" class="diploma">
+        Po osiągnięciu 100% trasy pojawi się tutaj dyplom dla zdobywcy.
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const POLAND_POLY = [
+      [14.12, 53.92], [15.50, 54.18], [17.50, 54.78], [18.80, 54.35], [20.80, 54.32],
+      [22.80, 54.36], [23.52, 53.85], [23.95, 52.80], [23.18, 52.28], [24.05, 50.85],
+      [22.70, 49.05], [20.10, 49.20], [18.85, 49.52], [16.85, 50.15], [14.82, 51.10],
+      [14.55, 52.55], [14.12, 53.92]
+    ];
+
+    const EUROPE_POLYS = [
+      { name: "Polska", pts: POLAND_POLY },
+      { name: "Słowacja", pts: [[17.0, 48.8], [18.85, 49.52], [20.10, 49.20], [22.5, 49.05], [22.1, 48.4], [18.9, 47.8], [17.1, 48.1], [17.0, 48.8]] },
+      { name: "Węgry", pts: [[16.2, 47.7], [17.1, 48.1], [18.9, 47.8], [22.1, 48.4], [22.8, 47.9], [21.2, 46.2], [19.6, 46.1], [17.5, 45.9], [16.2, 46.8], [16.2, 47.7]] },
+      { name: "Serbia", pts: [[19.1, 45.2], [19.6, 46.1], [21.2, 46.2], [22.5, 44.7], [22.9, 43.2], [22.4, 42.3], [21.6, 42.3], [20.5, 42.8], [19.5, 43.5], [19.1, 45.2]] },
+      { name: "Macedonia Płn.", pts: [[20.5, 42.2], [21.6, 42.3], [22.4, 42.3], [23.0, 41.4], [22.5, 41.1], [21.0, 40.9], [20.5, 41.5], [20.5, 42.2]] },
+      { name: "Grecja", pts: [[20.0, 39.7], [21.0, 40.9], [22.5, 41.1], [24.5, 41.4], [26.2, 40.9], [23.8, 39.9], [22.8, 39.3], [24.0, 38.0], [23.7, 37.7], [22.9, 37.9], [22.5, 36.5], [21.6, 37.0], [21.3, 38.3], [20.2, 39.2], [20.0, 39.7]] }
+    ];
+
+    const WISLA_RIVER = [
+      [19.00, 49.60], [19.94, 50.06], [21.15, 50.45], [21.85, 51.30], [21.01, 52.23],
+      [19.70, 52.55], [18.60, 53.01], [18.85, 54.35]
+    ];
+
+    const DUNAJ_RIVER = [
+      [17.1, 48.1], [18.8, 47.8], [19.04, 47.50], [18.9, 46.2], [19.83, 45.27],
+      [20.45, 44.79], [22.5, 44.6], [26.5, 44.0]
+    ];
+
+    const ROUTES = {
+      orbitrek: {
+        title: "Grabnik → Kraków (Orbitrek)",
+        totalKm: 552,
+        stages: 109,
+        bounds: { minLon: 14.0, maxLon: 24.3, minLat: 48.9, maxLat: 55.0 },
+        waypoints: [
+          { name: "Grabnik (Start)", lat: 53.8641, lon: 22.2080, major: true, dx: 8, dy: -6 },
+          { name: "Ełk", lat: 53.8280, lon: 22.3620, major: true, dx: 8, dy: 4 },
+          { name: "Grajewo", lat: 53.6470, lon: 22.4550, major: true, dx: 8, dy: 4 },
+          { name: "Szczuczyn", lat: 53.5650, lon: 22.2850, major: false },
+          { name: "Stawiski", lat: 53.3780, lon: 22.1550, major: false },
+          { name: "Łomża", lat: 53.1780, lon: 22.0590, major: true, dx: -46, dy: 2 },
+          { name: "Ostrów Maz.", lat: 52.8020, lon: 21.9000, major: true, dx: 8, dy: 4 },
+          { name: "Wyszków", lat: 52.5920, lon: 21.4580, major: true, dx: 8, dy: 4 },
+          { name: "Radzymin", lat: 52.4160, lon: 21.1830, major: false },
+          { name: "Warszawa", lat: 52.2297, lon: 21.0122, major: true, dx: -66, dy: 2 },
+          { name: "Grójec", lat: 51.8650, lon: 20.8670, major: true, dx: -46, dy: 3 },
+          { name: "Białobrzegi", lat: 51.6520, lon: 20.9500, major: false },
+          { name: "Radom", lat: 51.4027, lon: 21.1471, major: true, dx: 8, dy: 3 },
+          { name: "Szydłowiec", lat: 51.2270, lon: 20.8600, major: false },
+          { name: "Skarżysko-Kam.", lat: 51.1130, lon: 20.8710, major: true, dx: 8, dy: 3 },
+          { name: "Kielce", lat: 50.8661, lon: 20.6286, major: true, dx: -44, dy: 2 },
+          { name: "Jędrzejów", lat: 50.6390, lon: 20.3050, major: true, dx: -62, dy: 2 },
+          { name: "Miechów", lat: 50.3580, lon: 20.0320, major: true, dx: -54, dy: 2 },
+          { name: "Kraków (Meta)", lat: 50.0647, lon: 19.9450, major: true, dx: 8, dy: 4 }
+        ],
+        bgCities: [
+          { name: "Gdańsk", lat: 54.3520, lon: 18.6466 },
+          { name: "Białystok", lat: 53.1325, lon: 23.1688 },
+          { name: "Poznań", lat: 52.4064, lon: 16.9252 },
+          { name: "Łódź", lat: 51.7592, lon: 19.4560 },
+          { name: "Lublin", lat: 51.2465, lon: 22.5684 },
+          { name: "Wrocław", lat: 51.1079, lon: 17.0385 },
+          { name: "Katowice", lat: 50.2649, lon: 19.0238 }
+        ],
+        stageNames: [
+          "Grabnik (Start)", "Woszczele", "Chruściele", "Ełk", "Barany",
+          "Nowa Wieś Ełcka", "Bajtkowo", "Bobry", "Prostki", "Bogusze",
+          "Grajewo", "Szymany", "Bęćkowo", "Szczuczyn", "Niedźwiadna",
+          "Grabowo", "Lachowo", "Stawiski", "Jurzec Szlachecki", "Dobrzyjałowo",
+          "Kisielnica", "Piątnica Poduchowna", "Łomża", "Konarzyce", "Podgórze",
+          "Śniadowo", "Jakać Dworna", "Głębocz Wielki", "Żabin", "Komorowo",
+          "Ostrów Mazowiecka", "Ugniewo", "Nagórki", "Brok", "Poręba-Kocęby",
+          "Udrzyn", "Brańszczyk", "Trzcianka", "Wyszków", "Lucynów",
+          "Mostówka", "Niegów", "Trojany", "Dąbrówka", "Radzymin",
+          "Słupno", "Marki", "Ząbki", "Warszawa Praga", "Warszawa Centrum",
+          "Warszawa Ochota", "Raszyn", "Janki", "Magdalenka", "Stefanowo",
+          "Tarczyn", "Koprki", "Głuchów", "Grójec", "Kobylniki",
+          "Belsk Duży", "Mała Wieś", "Promna", "Białobrzegi", "Sucha",
+          "Stara Błotnica", "Pieróg", "Jedlińsk", "Wielogóra", "Radom Północ",
+          "Radom Południe", "Kowala", "Orońsko", "Guzów", "Szydłowiec",
+          "Barak", "Majdów", "Skarżysko-Kamienna", "Bliżyn", "Suchedniów",
+          "Łączna", "Zagnańsk", "Tumlin", "Kostomłoty", "Kielce Centrum",
+          "Kielce Białogon", "Sitkówka-Nowiny", "Chęciny", "Tokarnia", "Brzegi",
+          "Sobków", "Miąsowa", "Mnichów", "Jędrzejów", "Potok Wielki",
+          "Łany", "Wodzisław", "Mieronice", "Książ Wielki", "Antolka",
+          "Miechów", "Podleśna Wola", "Smroków", "Słomniki", "Niedźwiedź",
+          "Iwanowice", "Michałowice", "Zielonki", "Kraków (Meta)"
+        ]
+      },
+      rower: {
+        title: "Grabnik → Ateny (Rower)",
+        totalKm: 2380,
+        stages: 140,
+        bounds: { minLon: 15.5, maxLon: 26.2, minLat: 36.8, maxLat: 54.8 },
+        waypoints: [
+          { name: "Grabnik (Start)", lat: 53.8641, lon: 22.2080, major: true, dx: 8, dy: -4 },
+          { name: "Łomża", lat: 53.1780, lon: 22.0590, major: false },
+          { name: "Warszawa", lat: 52.2297, lon: 21.0122, major: true, dx: -64, dy: 3 },
+          { name: "Radom", lat: 51.4027, lon: 21.1471, major: false },
+          { name: "Kielce", lat: 50.8661, lon: 20.6286, major: false },
+          { name: "Kraków", lat: 50.0647, lon: 19.9450, major: true, dx: -52, dy: 3 },
+          { name: "Chyżne (PL/SK)", lat: 49.4280, lon: 19.6730, major: false },
+          { name: "Banská Bystrica", lat: 48.7360, lon: 19.1460, major: true, dx: -88, dy: 3 },
+          { name: "Budapeszt", lat: 47.4979, lon: 19.0402, major: true, dx: -64, dy: 3 },
+          { name: "Szeged", lat: 46.2530, lon: 20.1414, major: true, dx: 8, dy: 3 },
+          { name: "Novi Sad", lat: 45.2671, lon: 19.8335, major: true, dx: -56, dy: 3 },
+          { name: "Belgrad", lat: 44.7866, lon: 20.4489, major: true, dx: 8, dy: 3 },
+          { name: "Nisz (Niš)", lat: 43.3209, lon: 21.8958, major: true, dx: 8, dy: 3 },
+          { name: "Skopje", lat: 41.9981, lon: 21.4254, major: true, dx: -48, dy: 3 },
+          { name: "Saloniki", lat: 40.6401, lon: 22.9444, major: true, dx: 8, dy: 3 },
+          { name: "Larisa", lat: 39.6390, lon: 22.4191, major: true, dx: -44, dy: 3 },
+          { name: "Lamia", lat: 38.8990, lon: 22.4340, major: false },
+          { name: "Ateny (Meta)", lat: 37.9838, lon: 23.7275, major: true, dx: 8, dy: 5 }
+        ],
+        bgCities: [],
+        stageNames: [
+          "Grabnik (Start)", "Ełk", "Nowa Wieś Ełcka", "Grajewo", "Szczuczyn",
+          "Stawiski", "Kisielnica", "Łomża", "Śniadowo", "Komorowo",
+          "Ostrów Mazowiecka", "Brok", "Brańszczyk", "Wyszków", "Radzymin",
+          "Marki", "Warszawa Centrum", "Raszyn", "Tarczyn", "Grójec",
+          "Białobrzegi", "Jedlińsk", "Radom", "Orońsko", "Szydłowiec",
+          "Skarżysko-Kamienna", "Suchedniów", "Zagnańsk", "Kielce", "Chęciny",
+          "Sobków", "Jędrzejów", "Wodzisław", "Miechów", "Słomniki",
+          "Kraków", "Mogilany", "Myślenice", "Lubień", "Rabka-Zdrój",
+          "Jabłonka", "Chyżne (PL/SK)", "Trstená (SK)", "Tvrdošín", "Dolný Kubín",
+          "Ružomberok", "Liptovská Osada", "Donovaly", "Staré Hory", "Banská Bystrica",
+          "Sliač", "Zvolen", "Krupina", "Dudince", "Šahy (SK/HU)",
+          "Rétság (HU)", "Vác", "Dunakeszi", "Budapeszt Północ", "Budapeszt Centrum",
+          "Alsónémedi", "Dabas", "Örkény", "Lajosmizse", "Kecskemét",
+          "Kiskunfélegyháza", "Petőfiszállás", "Kistelek", "Szatymaz", "Szeged",
+          "Röszke (HU/RS)", "Subotica (RS)", "Žednik", "Bačka Topola", "Mali Iđoš",
+          "Vrbas", "Zmajevo", "Novi Sad", "Sremski Karlovci", "Inđija",
+          "Stara Pazova", "Zemun", "Belgrad (Beograd)", "Vrčin", "Mladenovac",
+          "Topola", "Velika Plana", "Lapovo", "Batočina", "Jagodina",
+          "Ćuprija", "Paraćin", "Ražanj", "Aleksinac", "Nisz (Niš)",
+          "Doljevac", "Brestovac", "Leskovac", "Grdelica", "Vladičin Han",
+          "Vranje", "Bujanovac", "Preševo (RS/MK)", "Kumanovo (MK)", "Miladinovci",
+          "Skopje", "Zelenikovo", "Veles", "Gradsko", "Negotino",
+          "Demir Kapija", "Udovo", "Gevgelija (MK/GR)", "Evzoni (GR)", "Polykastro",
+          "Gefyra", "Saloniki (Thessaloniki)", "Chalastra", "Aiginio", "Korinos",
+          "Katerini", "Litochoro", "Platamonas", "Tempi", "Larisa (Larissa)",
+          "Nikaia", "Farsala", "Domokos", "Lamia", "Termopile (Thermopyles)",
+          "Kamena Vourla", "Agios Konstantinos", "Atalanti", "Martino", "Kastro",
+          "Teby (Thiva)", "Erythres", "Mandra", "Eleusis (Elefsina)", "Ateny – Akropol (Meta)"
+        ]
+      }
+    };
+
+    const STORAGE_KEY = "grabnik_fit_state_v6";
+    let currentRoute = "orbitrek";
+    let zoomedToPlayers = false;
+
+    let state = {
+      names: { p1: "Osoba 1", p2: "Osoba 2" },
+      progress: {
+        orbitrek: { p1: 0, p2: 0 },
+        rower: { p1: 0, p2: 0 }
+      }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem("grabnik_fit_state_v5") || localStorage.getItem("grabnik_fit_state_v4") || localStorage.getItem("grabnik_fit_state_v3") || localStorage.getItem("grabnik_fit_state_v1");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.names && parsed.progress) state = parsed;
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2200);
+    }
+
+    function switchRoute(route) {
+      currentRoute = route;
+      zoomedToPlayers = false;
+      document.getElementById("zoom-label").textContent = "Przybliż na zawodników";
+      document.getElementById("tab-orbitrek").classList.toggle("active", route === "orbitrek");
+      document.getElementById("tab-rower").classList.toggle("active", route === "rower");
+      render();
+    }
+
+    function toggleZoom() {
+      zoomedToPlayers = !zoomedToPlayers;
+      document.getElementById("zoom-label").textContent = zoomedToPlayers ? "Cała trasa" : "Przybliż na zawodników";
+      drawCanvasMap();
+    }
+
+    function updateNames() {
+      state.names.p1 = document.getElementById("name-p1").value.trim() || "Osoba 1";
+      state.names.p2 = document.getElementById("name-p2").value.trim() || "Osoba 2";
+      saveState();
+      render();
+    }
+
+    function addKm() {
+      const who = document.getElementById("add-player").value;
+      const val = parseFloat(document.getElementById("add-km").value);
+      if (isNaN(val) || val <= 0) return showToast("Podaj dodatnią liczbę km");
+      const maxKm = ROUTES[currentRoute].totalKm;
+      state.progress[currentRoute][who] = Math.min(maxKm, state.progress[currentRoute][who] + val);
+      document.getElementById("add-km").value = "";
+      saveState();
+      render();
+      showToast(`Dodano +${val} km`);
+    }
+
+    function getStageInfo(routeKey, km) {
+      const r = ROUTES[routeKey];
+      const frac = Math.min(1, Math.max(0, km / r.totalKm));
+      const idx = Math.min(r.stages - 1, Math.floor(frac * (r.stages - 1)));
+      const stage = idx + 1;
+      const city = r.stageNames[idx] || r.stageNames[0];
+      return { stage, idx, city, pct: (frac * 100).toFixed(1), frac };
+    }
+
+    function interpolateLatLon(waypoints, frac) {
+      if (frac <= 0) return { lat: waypoints[0].lat, lon: waypoints[0].lon };
+      if (frac >= 1) return { lat: waypoints[waypoints.length - 1].lat, lon: waypoints[waypoints.length - 1].lon };
+      const segs = [];
+      let total = 0;
+      for (let i = 1; i < waypoints.length; i++) {
+        const dLat = waypoints[i].lat - waypoints[i - 1].lat;
+        const dLon = (waypoints[i].lon - waypoints[i - 1].lon) * 0.65;
+        const len = Math.hypot(dLat, dLon);
+        segs.push(len);
+        total += len;
+      }
+      let target = frac * total;
+      for (let i = 0; i < segs.length; i++) {
+        if (target <= segs[i] || i === segs.length - 1) {
+          const t = segs[i] > 0 ? target / segs[i] : 0;
+          return {
+            lat: waypoints[i].lat + t * (waypoints[i + 1].lat - waypoints[i].lat),
+            lon: waypoints[i].lon + t * (waypoints[i + 1].lon - waypoints[i].lon)
+          };
+        }
+        target -= segs[i];
+      }
+      return { lat: waypoints[0].lat, lon: waypoints[0].lon };
+    }
+
+    function drawCanvasMap() {
+      const canvas = document.getElementById("map-canvas");
+      if (!canvas) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(300, Math.floor(rect.width || 360));
+      const height = 360;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const r = ROUTES[currentRoute];
+      const p1Info = getStageInfo(currentRoute, state.progress[currentRoute].p1);
+      const p2Info = getStageInfo(currentRoute, state.progress[currentRoute].p2);
+      const pos1 = interpolateLatLon(r.waypoints, p1Info.frac);
+      const pos2 = interpolateLatLon(r.waypoints, p2Info.frac);
+
+      let b = { ...r.bounds };
+      if (zoomedToPlayers) {
+        const minLon = Math.min(pos1.lon, pos2.lon) - 1.4;
+        const maxLon = Math.max(pos1.lon, pos2.lon) + 1.4;
+        const minLat = Math.min(pos1.lat, pos2.lat) - 1.1;
+        const maxLat = Math.max(pos1.lat, pos2.lat) + 1.1;
+        b = { minLon, maxLon, minLat, maxLat };
+      }
+
+      const lonSpan = b.maxLon - b.minLon;
+      const latSpan = b.maxLat - b.minLat;
+
+      function proj(lon, lat) {
+        const x = ((lon - b.minLon) / lonSpan) * (width - 24) + 12;
+        const y = height - (((lat - b.minLat) / latSpan) * (height - 24) + 12);
+        return [x, y];
+      }
+
+      ctx.fillStyle = "#bae6fd";
+      ctx.fillRect(0, 0, width, height);
+
+      const polys = currentRoute === "orbitrek"
+        ? [{ name: "Polska", pts: POLAND_POLY }]
+        : EUROPE_POLYS;
+
+      polys.forEach(country => {
+        ctx.beginPath();
+        country.pts.forEach(([lon, lat], i) => {
+          const [x, y] = proj(lon, lat);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+        ctx.fillStyle = "#fefce8";
+        ctx.fill();
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      ctx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      ctx.lineWidth = 0.8;
+      for (let lon = Math.ceil(b.minLon); lon <= Math.floor(b.maxLon); lon += 2) {
+        const [x] = proj(lon, b.minLat);
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+      }
+      for (let lat = Math.ceil(b.minLat); lat <= Math.floor(b.maxLat); lat += 2) {
+        const [, y] = proj(b.minLon, lat);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+      }
+
+      [WISLA_RIVER, DUNAJ_RIVER].forEach(river => {
+        ctx.beginPath();
+        river.forEach(([lon, lat], i) => {
+          const [x, y] = proj(lon, lat);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = "#38bdf8";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+      r.bgCities.forEach(c => {
+        const [x, y] = proj(c.lon, c.lat);
+        ctx.beginPath();
+        ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#64748b";
+        ctx.fill();
+        ctx.fillStyle = "#475569";
+        ctx.fillText(c.name, x + 5, y + 3);
+      });
+
+      ctx.beginPath();
+      r.waypoints.forEach((wp, i) => {
+        const [x, y] = proj(wp.lon, wp.lat);
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#7f1d1d";
+      ctx.lineWidth = 5;
+      ctx.stroke();
+
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+
+      r.waypoints.forEach((wp, idx) => {
+        const [x, y] = proj(wp.lon, wp.lat);
+        const showLabel = wp.major || zoomedToPlayers;
+        ctx.beginPath();
+        ctx.arc(x, y, wp.major ? 3.8 : 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = idx === 0 ? "#16a34a" : (idx === r.waypoints.length - 1 ? "#dc2626" : "#facc15");
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        if (showLabel) {
+          ctx.font = wp.major ? "bold 10.5px -apple-system, sans-serif" : "9.5px -apple-system, sans-serif";
+          const txt = wp.name;
+          const tw = ctx.measureText(txt).width;
+          const lx = Math.max(4, Math.min(width - tw - 8, x + (wp.dx || 6)));
+          const ly = Math.max(14, Math.min(height - 6, y + (wp.dy || 3)));
+
+          ctx.fillStyle = "rgba(255, 255, 255, 0.88)";
+          ctx.fillRect(lx - 2, ly - 9, tw + 4, 12);
+          ctx.fillStyle = "#0f172a";
+          ctx.fillText(txt, lx, ly);
+        }
+      });
+
+      const [x1, y1] = proj(pos1.lon, pos1.lat);
+      const [x2, y2] = proj(pos2.lon, pos2.lat);
+
+      const sameSpot = Math.hypot(x1 - x2, y1 - y2) < 4;
+      const drawPlayerPin = (px, py, color, label) => {
+        ctx.beginPath();
+        ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        ctx.font = "bold 9px -apple-system, sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.fillText(label, px, py + 3);
+        ctx.textAlign = "left";
+      };
+
+      drawPlayerPin(sameSpot ? x1 - 5 : x1, y1, "#0284c7", "1");
+      drawPlayerPin(sameSpot ? x2 + 5 : x2, y2, "#db2777", "2");
+    }
+
+    function renderStageList() {
+      const r = ROUTES[currentRoute];
+      const km1 = state.progress[currentRoute].p1;
+      const km2 = state.progress[currentRoute].p2;
+      const listEl = document.getElementById("stage-list");
+      document.getElementById("stages-count").textContent = r.stages;
+
+      let html = "";
+      for (let i = 0; i < r.stages; i++) {
+        const stageKm = Math.round(((i + 1) / r.stages) * r.totalKm);
+        const prevKm = i === 0 ? 0 : Math.round((i / r.stages) * r.totalKm);
+        const p1Done = km1 >= stageKm || (i === 0 && km1 > 0);
+        const p2Done = km2 >= stageKm || (i === 0 && km2 > 0);
+        const bothClass = (p1Done && p2Done) ? " done-both" : "";
+
+        html += `
+          <div class="stage-item${bothClass}">
+            <div>
+              <strong>Etap ${i + 1}: ${r.stageNames[i]}</strong>
+              <div style="color:#94a3b8;font-size:11px;">Dystans: ${prevKm} – ${stageKm} km</div>
+            </div>
+            <div class="stage-badges">
+              ${p1Done ? `<span class="badge b-p1">✓ ${state.names.p1}</span>` : ""}
+              ${p2Done ? `<span class="badge b-p2">✓ ${state.names.p2}</span>` : ""}
+            </div>
+          </div>
+        `;
+      }
+      listEl.innerHTML = html;
+    }
+
+    function render() {
+      const r = ROUTES[currentRoute];
+      document.getElementById("name-p1").value = state.names.p1;
+      document.getElementById("name-p2").value = state.names.p2;
+      document.getElementById("add-player").options[0].text = state.names.p1;
+      document.getElementById("add-player").options[1].text = state.names.p2;
+      document.getElementById("leg-p1").textContent = state.names.p1;
+      document.getElementById("leg-p2").textContent = state.names.p2;
+      document.getElementById("map-title").textContent = "Mapa: " + r.title;
+      document.getElementById("goal-label").textContent = r.totalKm + " km";
+
+      const km1 = state.progress[currentRoute].p1;
+      const km2 = state.progress[currentRoute].p2;
+      const info1 = getStageInfo(currentRoute, km1);
+      const info2 = getStageInfo(currentRoute, km2);
+
+      document.getElementById("km-p1").textContent = `${km1.toFixed(1)} / ${r.totalKm} km`;
+      document.getElementById("km-p2").textContent = `${km2.toFixed(1)} / ${r.totalKm} km`;
+      document.getElementById("bar-p1").style.width = info1.pct + "%";
+      document.getElementById("bar-p2").style.width = info2.pct + "%";
+      document.getElementById("stage-p1").textContent = `Etap ${info1.stage}/${r.stages} • ${info1.city} (${info1.pct}%)`;
+      document.getElementById("stage-p2").textContent = `Etap ${info2.stage}/${r.stages} • ${info2.city} (${info2.pct}%)`;
+
+      const finishers = [];
+      if (km1 >= r.totalKm) finishers.push(state.names.p1);
+      if (km2 >= r.totalKm) finishers.push(state.names.p2);
+      const dip = document.getElementById("diploma-box");
+      if (finishers.length > 0) {
+        dip.innerHTML = `<strong>DYPLOM UKOŃCZENIA</strong><br>Trasa: ${r.title}<br>Zdobywcy: <strong>${finishers.join(" oraz ")}</strong>`;
+      } else {
+        dip.textContent = "Po osiągnięciu 100% trasy pojawi się tutaj dyplom dla zdobywcy.";
+      }
+
+      drawCanvasMap();
+      renderStageList();
+    }
+
+    function exportCode() {
+      const payload = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+      const box = document.getElementById("code-box");
+      box.value = payload;
+      if (navigator.clipboard) navigator.clipboard.writeText(payload).catch(() => {});
+      showToast("Skopiowano kod postępu (2 osoby)");
+    }
+
+    function importCode() {
+      const raw = document.getElementById("code-box").value.trim();
+      if (!raw) return showToast("Wklej kod zapisu");
+      try {
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        if (!parsed.progress || !parsed.names) throw new Error("Format");
+        state = parsed;
+        saveState();
+        render();
+        showToast("Zaimportowano postępy obu osób");
+      } catch (e) {
+        showToast("Nieprawidłowy kod zapisu");
+      }
+    }
+
+    function downloadJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "grabnik-wyzwania-2-osoby.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function resetRoute() {
+      state.progress[currentRoute] = { p1: 0, p2: 0 };
+      saveState();
+      render();
+      showToast("Zresetowano aktywną trasę");
+    }
+
+    window.addEventListener("resize", drawCanvasMap);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("./sw.js").catch(() => {}));
+    }
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
